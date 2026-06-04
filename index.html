@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAD DocIntel — Field Intelligence System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* KAD brand */
+  --kad-blue:#024D8E;
+  --kad-blue-d:#013A6E;
+  --kad-blue-l:#1565A8;
+  --kad-green:#01764C;
+  --kad-green-d:#015C3C;
+  --navy:#061B2F;
+  --navy2:#0A2740;
+  --navy3:#123250;
+  --navyline:rgba(255,255,255,.08);
+  /* surfaces */
+  --blue-bg:#EAF2FA;--blue-border:#BBD4EC;
+  --green-bg:#E7F4EE;--green-border:#A8D8C2;--green-text:#015C3C;
+  --amber:#9A6700;--amber-bg:#FBF4E5;--amber-border:#EBD9A8;--amber-text:#7A5200;
+  --red:#B42318;--red-bg:#FCF0EF;--red-border:#F0C8C4;--red-text:#8A1C13;
+  --ink:#0B1F33;--ink2:#3F576E;--ink3:#7B92A8;--ink4:#A9BCCD;
+  --line:#E2EAF2;--line2:#CAD8E6;
+  --bg:#F0F4F8;--bg2:#F7FAFC;--white:#FFFFFF;
+  /* button greys (from screenshots) */
+  --btn-grey:#EEF1F5;--btn-grey-h:#E3E9F0;--field:#F5F7FA;--field-bd:#E6EBF1;
+  --ff:'Inter',system-ui,-apple-system,sans-serif;
+  --mono:'DM Mono',monospace;
+  --r4:4px;--r6:6px;--r8:8px;--r10:10px;--r12:12px;--r14:14px;--r16:16px;
+  --tabh:74px;
+}
+body{font-family:var(--ff);background:#05090E;display:flex;flex-direction:column;align-items:center;padding:40px 20px 64px;min-height:100vh;}
+.outer{width:100%;max-width:900px;display:flex;flex-direction:column;align-items:center;}
+
+/* OUTER CHROME */
+.hd{text-align:center;margin-bottom:22px;}
+.hd-row{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:4px;}
+.hd-mk{width:24px;height:22px;display:flex;align-items:center;justify-content:center;}
+.hd-mk svg{width:100%;height:100%;}
+.hd h1{font-size:13px;font-weight:500;color:rgba(255,255,255,.35);letter-spacing:.01em;}
+.hd p{font-size:10px;color:rgba(255,255,255,.15);letter-spacing:.07em;text-transform:uppercase;margin-top:3px;}
+
+.nav{display:flex;gap:1px;background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07);border-radius:9px;padding:3px;margin-bottom:16px;}
+.nb{padding:5px 14px;border-radius:6px;font-size:11px;font-weight:500;color:rgba(255,255,255,.22);cursor:pointer;transition:all .15s;border:none;background:transparent;font-family:var(--ff);letter-spacing:.01em;}
+.nb:hover{color:rgba(255,255,255,.48);}
+.nb.on{background:rgba(255,255,255,.09);color:rgba(255,255,255,.82);}
+
+.frame{width:860px;background:#0D131B;border-radius:34px;padding:13px;box-shadow:0 0 0 .5px rgba(255,255,255,.05),0 4px 16px rgba(0,0,0,.4),0 24px 64px rgba(0,0,0,.6);}
+.shell{width:100%;height:1064px;border-radius:22px;overflow:hidden;position:relative;background:var(--bg);}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;}
+.screen.app{padding-bottom:var(--tabh);}
+.screen.on{display:flex;animation:fi .18s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+
+/* STATUS BAR (iPadOS) */
+.sb{height:30px;background:var(--white);display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex-shrink:0;}
+.sbt{font-size:12.5px;font-weight:600;color:var(--ink);letter-spacing:.01em;}
+.sbt b{font-weight:600;color:var(--ink2);margin-left:5px;}
+.sbr{display:flex;align-items:center;gap:6px;color:var(--ink);}
+.si-ic{height:11px;width:auto;fill:currentColor;}
+.sb-bat{font-size:12px;font-weight:600;}
+.sb.dark{background:var(--navy2);}
+.sb.dark .sbt,.sb.dark .sbt b,.sb.dark .sbr{color:rgba(255,255,255,.65);}
+
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px;}
+
+/* ───── APP BAR (brand header) ───── */
+.appbar{height:56px;background:var(--white);border-bottom:.5px solid var(--line);display:flex;align-items:center;gap:11px;padding:0 18px;flex-shrink:0;}
+.appbar-logo{width:32px;height:28px;flex-shrink:0;background:#fff;display:flex;align-items:center;justify-content:center;}
+.appbar-logo svg{width:100%;height:100%;}
+.appbar-brand{display:flex;flex-direction:column;gap:1px;}
+.ab-name{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1.1;}
+.ab-sub{font-size:9.5px;font-weight:600;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;line-height:1;}
+.appbar-spacer{flex:1;}
+.proj-chip{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border:.5px solid var(--line2);border-radius:11px;cursor:pointer;transition:border-color .15s;}
+.proj-chip:hover{border-color:var(--blue-border);}
+.pc-dot{width:7px;height:7px;border-radius:50%;background:var(--kad-blue);flex-shrink:0;}
+.pc-t{font-size:13px;font-weight:600;color:var(--ink);line-height:1;}
+.pc-ch{width:14px;height:14px;fill:none;stroke:var(--ink3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.appbar-ava{width:36px;height:36px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:rgba(255,255,255,.85);flex-shrink:0;}
+
+/* ───── TAB BAR ───── */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:var(--tabh);background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line2);display:none;align-items:stretch;padding:7px 10px 12px;z-index:40;box-shadow:0 -6px 22px rgba(11,31,51,.05);}
+.tab{flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:var(--ff);color:var(--ink3);transition:color .15s;border-radius:12px;}
+.tab:hover{color:var(--ink2);}
+.tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.tab span{font-size:11px;font-weight:500;letter-spacing:.01em;}
+.tab .tab-badge{position:absolute;}
+.tab.on{color:var(--kad-blue);}
+.tab.on span{font-weight:600;}
+
+/* PILLS */
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1.4;}
+.pill-g{background:var(--green-bg);color:var(--green-text);border:.5px solid var(--green-border);}
+.pill-a{background:var(--amber-bg);color:var(--amber-text);border:.5px solid var(--amber-border);}
+.pill-r{background:var(--red-bg);color:var(--red-text);border:.5px solid var(--red-border);}
+.pill-b{background:var(--blue-bg);color:var(--kad-blue);border:.5px solid var(--blue-border);}
+
+/* ════ S1 LOGIN (white — matches screenshot) ════ */
+#s1{background:var(--white);}
+.login-shell{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 56px;overflow-y:auto;}
+.login-lockup{text-align:center;margin-bottom:30px;}
+.login-logo{width:210px;margin:0 auto 30px;}
+.login-logo svg{width:100%;height:auto;display:block;}
+.login-head{font-size:27px;font-weight:700;color:var(--ink);margin-bottom:12px;letter-spacing:-.02em;line-height:1.22;max-width:430px;}
+.login-sub{font-size:14px;color:var(--ink3);line-height:1.55;max-width:380px;margin:0 auto;}
+.login-card{width:100%;max-width:430px;}
+.lf{margin-bottom:20px;}
+.lf .field{margin-bottom:16px;}
+.lf label{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px;}
+.lf .field-wrap{position:relative;}
+.lf input{width:100%;height:52px;background:var(--field);border:1px solid var(--field-bd);border-radius:12px;padding:0 16px;font-family:var(--ff);font-size:15px;color:var(--ink);outline:none;transition:border-color .15s,background .15s;}
+.lf input::placeholder{color:var(--ink4);}
+.lf input:focus{border-color:var(--kad-blue);background:#fff;}
+.eye{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;cursor:pointer;color:var(--ink3);}
+.eye svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;}
+/* button styles taken from screenshots */
+.btn-primary{width:100%;height:54px;background:var(--kad-blue);border:none;border-radius:12px;font-family:var(--ff);font-size:16px;font-weight:600;color:#fff;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:9px;}
+.btn-primary:hover{background:var(--kad-blue-l);}
+.btn-secondary{width:100%;height:54px;background:var(--btn-grey);border:none;border-radius:12px;font-family:var(--ff);font-size:16px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .15s;}
+.btn-secondary:hover{background:var(--btn-grey-h);}
+.lor{display:flex;align-items:center;gap:12px;margin:18px 0;}
+.lor-l{flex:1;height:1px;background:var(--line);}
+.lor span{font-size:13px;color:var(--ink3);}
+.login-foot{margin-top:20px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:12px;color:var(--ink3);}
+.login-foot svg{width:13px;height:13px;fill:none;stroke:var(--ink3);stroke-width:2;flex-shrink:0;}
+
+/* ════ S2 DASHBOARD ════ */
+.main-col{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.dash-scroll{flex:1;overflow-y:auto;padding:20px;}
+.hero-card{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);border-radius:var(--r16);padding:22px;margin-bottom:16px;position:relative;overflow:hidden;}
+.hero-card::before{content:'';position:absolute;right:-50px;top:-50px;width:200px;height:200px;background:radial-gradient(circle,rgba(2,77,142,.4) 0%,transparent 70%);pointer-events:none;}
+.hc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;position:relative;}
+.hc-badge{display:flex;align-items:center;gap:6px;}
+.hc-dot{width:7px;height:7px;border-radius:50%;background:#3DD68C;box-shadow:0 0 8px rgba(61,214,140,.6);}
+.hc-proj{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);}
+.hc-title{font-size:17px;font-weight:600;color:rgba(255,255,255,.95);margin-bottom:14px;letter-spacing:-.01em;position:relative;}
+.hc-title small{font-size:12px;font-weight:400;color:rgba(255,255,255,.4);margin-left:6px;}
+.ready-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;position:relative;}
+.ready-pct{font-size:28px;font-weight:700;color:white;font-family:var(--mono);letter-spacing:-.02em;line-height:1;}
+.ready-pct span{font-size:13px;font-weight:500;color:rgba(255,255,255,.4);margin-left:1px;}
+.ready-track{flex:1;height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;}
+.ready-fill{height:100%;background:linear-gradient(90deg,var(--kad-green),#22A06B);border-radius:3px;width:86%;}
+.ready-lbl{font-size:11px;color:rgba(255,255,255,.4);}
+.hc-risks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;position:relative;}
+.risk-tag{display:flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);border-radius:20px;font-size:10px;color:rgba(255,255,255,.5);}
+.risk-tag.warn{background:rgba(154,103,0,.18);border-color:rgba(235,180,60,.3);color:#F0C674;}
+.risk-tag.err{background:rgba(180,35,24,.16);border-color:rgba(240,120,110,.3);color:#F2A9A2;}
+.risk-tag svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;}
+.hc-actions{display:flex;gap:9px;position:relative;}
+.btn-hero-primary{flex:1;height:42px;background:var(--kad-blue);border:none;border-radius:11px;font-family:var(--ff);font-size:13px;font-weight:600;color:white;cursor:pointer;transition:background .15s;}
+.btn-hero-primary:hover{background:var(--kad-blue-l);}
+.btn-hero-secondary{height:42px;padding:0 16px;background:rgba(255,255,255,.08);border:.5px solid rgba(255,255,255,.14);border-radius:11px;font-family:var(--ff);font-size:13px;font-weight:500;color:rgba(255,255,255,.6);cursor:pointer;transition:all .15s;}
+.btn-hero-secondary:hover{background:rgba(255,255,255,.12);}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r12);padding:15px;}
+.sc-num{font-family:var(--mono);font-size:24px;font-weight:500;color:var(--ink);letter-spacing:-.02em;margin-bottom:2px;line-height:1;}
+.sc-num.ok{color:var(--kad-green);}
+.sc-num.warn{color:var(--amber);}
+.sc-lbl{font-size:11px;color:var(--ink3);}
+.sc-sub{font-size:10px;color:var(--ink4);margin-top:5px;}
+.health-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.hc2{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r12);padding:15px;}
+.hc2-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px;}
+.hi{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:.5px solid var(--line);}
+.hi:last-child{border-bottom:none;padding-bottom:0;}
+.hi-lbl{font-size:12px;color:var(--ink2);flex:1;}
+.hi-bar{width:56px;height:3px;background:var(--line);border-radius:2px;overflow:hidden;}
+.hi-bar-f{height:100%;border-radius:2px;}
+.hi-val{font-size:11px;font-weight:600;font-family:var(--mono);width:42px;text-align:right;}
+.hi-val.ok{color:var(--kad-green);}
+.hi-val.warn{color:var(--amber);}
+.hi-val.err{color:var(--red);}
+.card{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r12);padding:15px;}
+.card-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px;}
+.rq{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:.5px solid var(--line);cursor:pointer;}
+.rq:last-child{border-bottom:none;}
+.rq-q{flex:1;font-size:12px;color:var(--ink2);}
+.rq-proj{font-size:10px;color:var(--kad-blue);white-space:nowrap;}
+.rq-date{font-size:10px;color:var(--ink3);font-family:var(--mono);white-space:nowrap;}
+
+/* ════ S3 ASK ════ */
+.workspace{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+.scope-topbar{min-height:48px;background:var(--white);border-bottom:.5px solid var(--line);display:flex;align-items:center;padding:8px 16px;gap:8px;flex-shrink:0;flex-wrap:wrap;}
+.scope-item{display:flex;flex-direction:column;gap:1px;padding:6px 11px;background:var(--bg);border:.5px solid var(--line2);border-radius:var(--r10);cursor:pointer;transition:border-color .15s;}
+.scope-item:hover{border-color:var(--blue-border);}
+.si-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);}
+.si-val{font-size:11px;font-weight:600;color:var(--ink);}
+.scope-sep{font-size:12px;color:var(--line2);}
+.ws-body{flex:1;display:flex;overflow:hidden;}
+.ws-main{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:.5px solid var(--line);}
+.ws-scroll{flex:1;overflow-y:auto;padding:18px;}
+.ask-box{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r14);overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+.ask-box:focus-within{border-color:var(--kad-blue);box-shadow:0 0 0 3px rgba(2,77,142,.07);}
+.ask-ta{width:100%;border:none;outline:none;font-family:var(--ff);font-size:14px;color:var(--ink);resize:none;background:transparent;padding:14px 16px 0;line-height:1.6;}
+.ask-ta::placeholder{color:var(--ink4);}
+.ask-foot{display:flex;align-items:center;justify-content:space-between;padding:9px 13px 12px;margin-top:6px;}
+.ask-meta{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink3);}
+.ask-status-dot{width:5px;height:5px;border-radius:50%;background:var(--kad-green);}
+.btn-send{display:flex;align-items:center;gap:6px;padding:9px 18px;background:var(--kad-blue);border:none;border-radius:10px;font-family:var(--ff);font-size:13px;font-weight:600;color:white;cursor:pointer;transition:background .15s;}
+.btn-send:hover{background:var(--kad-blue-l);}
+.btn-send svg{width:13px;height:13px;fill:none;stroke:white;stroke-width:2.5;}
+.ws-slbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:18px 0 9px;}
+.sg-item{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r10);padding:12px 14px;cursor:pointer;transition:all .15s;display:flex;align-items:flex-start;gap:9px;margin-bottom:6px;}
+.sg-item:hover{border-color:var(--blue-border);background:var(--blue-bg);}
+.sg-bullet{width:5px;height:5px;border-radius:50%;background:var(--kad-blue);margin-top:7px;flex-shrink:0;}
+.sg-item p{font-size:12px;color:var(--ink2);line-height:1.4;}
+.u-row{display:flex;justify-content:flex-end;margin-bottom:10px;}
+.u-bubble{max-width:72%;background:var(--kad-blue);border-radius:16px 16px 4px 16px;padding:11px 15px;}
+.u-bubble p{font-size:13px;color:white;line-height:1.55;}
+.ai-card{background:var(--white);border:.5px solid var(--line2);border-radius:4px 16px 16px 16px;overflow:hidden;margin-bottom:14px;}
+.ai-header{display:flex;align-items:center;gap:8px;padding:12px 16px 0;}
+.ai-dot{width:6px;height:6px;border-radius:50%;background:var(--kad-blue);animation:pulse 2.2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.ai-name-tag{font-size:10px;font-weight:700;color:var(--kad-blue);letter-spacing:.1em;text-transform:uppercase;}
+.ai-scope{margin-left:auto;font-size:10px;color:var(--ink3);}
+.ans-sections{padding:11px 16px 15px;}
+.ans-section{margin-bottom:13px;}
+.ans-section:last-child{margin-bottom:0;}
+.ans-sec-lbl{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:5px;}
+.ans-direct{font-size:14px;font-weight:600;color:var(--ink);line-height:1.45;}
+.ans-findings{list-style:none;display:flex;flex-direction:column;gap:4px;}
+.ans-findings li{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--ink2);line-height:1.5;}
+.ans-findings li::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--kad-blue);margin-top:7px;flex-shrink:0;}
+.ans-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.ans-chip{padding:4px 10px;background:var(--bg2);border:.5px solid var(--line2);border-radius:20px;font-size:10px;color:var(--ink2);font-weight:500;}
+.ans-next{font-size:12px;color:var(--ink2);line-height:1.55;padding:10px 13px;background:var(--blue-bg);border:.5px solid var(--blue-border);border-left:3px solid var(--kad-blue);border-radius:0 var(--r10) var(--r10) 0;}
+.ev-status{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:var(--r10);margin:0 16px 15px;}
+.ev-status.strong{background:var(--green-bg);border:.5px solid var(--green-border);}
+.ev-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--kad-green);}
+.ev-icon svg{width:9px;height:9px;fill:none;stroke:white;stroke-width:2.5;}
+.ev-label{font-size:11px;font-weight:700;color:var(--green-text);}
+.ev-track{flex:1;height:3px;border-radius:2px;overflow:hidden;background:#BBE3CE;}
+.ev-fill{height:100%;border-radius:2px;background:var(--kad-green);width:84%;}
+.ev-count{font-size:10px;font-weight:700;font-family:var(--mono);color:var(--green-text);}
+/* Evidence panel */
+.ev-panel{width:262px;background:var(--white);border-left:.5px solid var(--line);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;}
+.evp-header{padding:13px 15px;border-bottom:.5px solid var(--line);flex-shrink:0;}
+.evp-header-t{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);}
+.evp-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:10px;}
+.evp-empty-ico{width:38px;height:38px;background:var(--bg);border-radius:var(--r10);display:flex;align-items:center;justify-content:center;}
+.evp-empty-ico svg{width:18px;height:18px;fill:none;stroke:var(--ink4);stroke-width:1.5;}
+.evp-empty p{font-size:12px;color:var(--ink3);line-height:1.5;}
+.evp-scroll{flex:1;overflow-y:auto;padding:11px;}
+.ev-src-card{border:.5px solid var(--line2);border-radius:var(--r12);overflow:hidden;margin-bottom:9px;cursor:pointer;transition:border-color .15s;}
+.ev-src-card:hover{border-color:var(--blue-border);}
+.ev-src-card.primary{border-left:3px solid var(--kad-green);}
+.ev-src-card.supporting{border-left:3px solid var(--kad-blue);}
+.ev-src-card.partialev{border-left:3px solid var(--amber);}
+.esc-type{padding:6px 11px;background:var(--bg2);border-bottom:.5px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+.esc-type-lbl{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+.esc-type-lbl.primary{color:var(--green-text);}
+.esc-type-lbl.supporting{color:var(--kad-blue);}
+.esc-type-lbl.partialev{color:var(--amber-text);}
+.esc-body{padding:10px 11px;}
+.esc-doc{font-size:11px;font-weight:600;color:var(--ink);margin-bottom:3px;line-height:1.3;}
+.esc-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:7px;}
+.esc-meta span{font-size:10px;color:var(--ink3);font-family:var(--mono);}
+.esc-quote-wrap{display:flex;gap:0;margin-bottom:7px;}
+.esc-bar{width:2px;background:var(--kad-blue);border-radius:2px;flex-shrink:0;}
+.esc-quote{font-family:var(--mono);font-size:10px;color:var(--ink2);padding:5px 8px;background:var(--bg);border-radius:0 5px 5px 0;line-height:1.6;flex:1;}
+.esc-foot{display:flex;justify-content:flex-end;}
+.btn-open-ev{padding:4px 10px;border:.5px solid var(--blue-border);border-radius:7px;font-size:10px;font-weight:600;color:var(--kad-blue);cursor:pointer;background:transparent;font-family:var(--ff);transition:all .15s;}
+.btn-open-ev:hover{background:var(--blue-bg);}
+.evp-docs-sec{padding:11px;border-top:.5px solid var(--line);}
+.evp-docs-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;}
+.doc-row-ev{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:7px;background:var(--bg);margin-bottom:4px;cursor:pointer;}
+.doc-row-ev:hover{background:var(--bg2);}
+.doc-icon-ev{width:18px;height:24px;background:var(--navy);border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.doc-icon-ev svg{width:8px;height:8px;fill:rgba(255,255,255,.55);}
+.doc-row-ev span{font-size:11px;color:var(--ink2);}
+
+/* ════ S4 DOC VIEWER ════ */
+.doc-workspace{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.doc-topbar{min-height:52px;background:var(--navy2);border-bottom:.5px solid rgba(255,255,255,.07);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;}
+.back-btn{display:flex;align-items:center;gap:5px;padding:8px 13px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.12);border-radius:10px;font-size:12px;font-weight:500;color:rgba(255,255,255,.7);cursor:pointer;font-family:var(--ff);transition:all .15s;white-space:nowrap;}
+.back-btn:hover{background:rgba(255,255,255,.12);}
+.back-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;}
+.doc-title-group{flex:1;}
+.doc-title-name{font-size:13px;font-weight:600;color:rgba(255,255,255,.88);}
+.doc-title-meta{font-size:10px;color:rgba(255,255,255,.3);margin-top:1px;font-family:var(--mono);}
+.doc-pnav{display:flex;align-items:center;gap:7px;font-size:11px;color:rgba(255,255,255,.3);font-family:var(--mono);}
+.dpnb{width:28px;height:28px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.12);border-radius:8px;color:rgba(255,255,255,.5);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.doc-body{flex:1;display:flex;overflow:hidden;}
+.doc-page-area{flex:1;background:#1B3147;overflow-y:auto;padding:24px;display:flex;justify-content:center;}
+.page-paper{width:100%;max-width:440px;background:white;border-radius:3px;padding:42px 46px;min-height:540px;box-shadow:0 4px 24px rgba(0,0,0,.3);height:fit-content;}
+.page-paper .phdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid var(--kad-blue);padding-bottom:8px;margin-bottom:18px;}
+.phdr-t{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.01em;}
+.phdr-o{font-size:9px;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.06em;}
+.page-paper h3{font-size:11px;font-weight:700;color:var(--ink);margin:14px 0 7px;text-transform:uppercase;letter-spacing:.05em;}
+.page-paper p{font-size:11.5px;color:#374151;line-height:1.78;margin-bottom:8px;}
+.cited-block{background:#E5F0FA;border:.5px solid var(--blue-border);border-left:3px solid var(--kad-blue);border-radius:0 6px 6px 0;padding:12px 14px;margin:12px 0;box-shadow:0 1px 6px rgba(2,77,142,.08);}
+.cited-tag{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--kad-blue);margin-bottom:6px;}
+.cited-dot{width:5px;height:5px;border-radius:50%;background:var(--kad-blue);}
+.cited-block p{font-size:11.5px;color:var(--kad-blue-d);margin:0;line-height:1.75;}
+.cited-block strong{color:var(--navy);}
+.doc-frags-panel{width:210px;background:var(--navy);padding:15px;overflow-y:auto;border-left:.5px solid rgba(255,255,255,.06);flex-shrink:0;}
+.dfp-lbl{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.18);margin-bottom:8px;}
+.df-frag{background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.08);border-radius:9px;padding:10px 11px;margin-bottom:6px;cursor:pointer;transition:all .15s;}
+.df-frag.on{background:rgba(2,77,142,.4);border-color:rgba(86,160,230,.36);}
+.df-pg{font-size:9px;font-weight:700;color:rgba(255,255,255,.22);margin-bottom:3px;letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono);}
+.df-frag.on .df-pg{color:#8DBEEC;}
+.df-txt{font-size:11px;color:rgba(255,255,255,.36);line-height:1.5;}
+.df-frag.on .df-txt{color:rgba(255,255,255,.72);}
+.dfp-divider{height:.5px;background:rgba(255,255,255,.07);margin:12px 0;}
+.di-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.16);margin-bottom:7px;}
+.di-row{font-size:11px;color:rgba(255,255,255,.28);line-height:1.85;}
+.di-row .ok{color:#3DD68C;}
+
+/* ════ S5 INSUFFICIENT ════ */
+.insuf-workspace{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.insuf-scroll{flex:1;overflow-y:auto;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:26px;}
+.insuf-wrap{max-width:520px;width:100%;}
+.q-echo-card{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r12);padding:13px 15px;margin-bottom:12px;}
+.qe-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;}
+.qe-text{font-size:13px;color:var(--ink2);line-height:1.5;font-weight:500;}
+.insuf-card{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r16);padding:24px 26px;}
+.insuf-ico-row{display:flex;align-items:flex-start;gap:11px;margin-bottom:16px;}
+.insuf-ico{width:42px;height:42px;background:var(--amber-bg);border-radius:var(--r12);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.insuf-ico svg{width:20px;height:20px;stroke:var(--amber);fill:none;stroke-width:1.6;}
+.insuf-ico-text h2{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1.3;}
+.insuf-ico-text p{font-size:11px;color:var(--ink3);margin-top:3px;font-family:var(--mono);}
+.insuf-body p{font-size:13px;color:var(--ink2);line-height:1.68;margin-bottom:14px;}
+.insuf-reasons{background:var(--amber-bg);border:.5px solid var(--amber-border);border-radius:var(--r12);padding:13px 15px;margin-bottom:16px;}
+.ir{display:flex;gap:8px;margin-bottom:7px;}
+.ir:last-child{margin-bottom:0;}
+.ir-d{width:4px;height:4px;border-radius:50%;background:var(--amber);margin-top:8px;flex-shrink:0;}
+.ir p{font-size:12px;color:var(--amber-text);line-height:1.55;}
+.no-source-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:rgba(154,103,0,.07);border:.5px solid var(--amber-border);border-radius:20px;font-size:10px;font-weight:700;color:var(--amber);letter-spacing:.04em;margin-bottom:16px;}
+.no-source-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;}
+.insuf-next{margin-bottom:16px;}
+.insuf-next-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;}
+.next-steps{display:flex;flex-direction:column;gap:7px;}
+.next-step{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--bg);border:.5px solid var(--line2);border-radius:var(--r10);cursor:pointer;transition:all .15s;}
+.next-step:hover{border-color:var(--blue-border);background:var(--blue-bg);}
+.ns-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ns-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;}
+.ns-ico.upload{background:var(--blue-bg);color:var(--kad-blue);}
+.ns-ico.ask{background:var(--green-bg);color:var(--kad-green);}
+.ns-ico.review{background:var(--amber-bg);color:var(--amber);}
+.ns-text{flex:1;}
+.ns-title{font-size:12px;font-weight:600;color:var(--ink);}
+.ns-sub{font-size:10px;color:var(--ink3);margin-top:1px;}
+.ns-arrow{font-size:15px;color:var(--ink4);}
+.insuf-principle{font-size:11px;color:var(--ink2);display:flex;align-items:flex-start;gap:8px;line-height:1.55;padding:12px 13px;background:var(--green-bg);border:.5px solid var(--green-border);border-radius:var(--r10);}
+.insuf-principle svg{width:14px;height:14px;fill:none;stroke:var(--kad-green);stroke-width:2;flex-shrink:0;margin-top:1px;}
+.insuf-principle strong{color:var(--green-text);}
+
+/* ════ S6 UPLOAD ════ */
+.upload-workspace{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.upload-topbar{min-height:48px;background:var(--white);border-bottom:.5px solid var(--line);display:flex;align-items:center;padding:0 18px;flex-shrink:0;}
+.upload-topbar h2{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.01em;flex:1;}
+.upload-scroll{flex:1;overflow-y:auto;padding:18px;}
+.dropzone{background:var(--white);border:1.5px dashed var(--line2);border-radius:var(--r14);padding:28px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:14px;}
+.dropzone:hover{border-color:var(--kad-blue);background:var(--blue-bg);}
+.dz-ico{width:44px;height:44px;background:var(--bg);border-radius:var(--r12);display:flex;align-items:center;justify-content:center;margin:0 auto 11px;}
+.dz-ico svg{width:20px;height:20px;fill:none;stroke:var(--ink3);stroke-width:1.6;}
+.dropzone h3{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:3px;}
+.dropzone p{font-size:12px;color:var(--ink3);margin-bottom:13px;}
+.btn-sel{padding:10px 22px;background:var(--kad-blue);border:none;border-radius:11px;font-family:var(--ff);font-size:13px;font-weight:600;color:white;cursor:pointer;transition:background .15s;}
+.btn-sel:hover{background:var(--kad-blue-l);}
+.outcome-msg{display:flex;align-items:flex-start;gap:8px;padding:11px 13px;background:var(--blue-bg);border:.5px solid var(--blue-border);border-radius:var(--r10);margin-bottom:14px;}
+.outcome-msg svg{width:14px;height:14px;fill:none;stroke:var(--kad-blue);stroke-width:2;flex-shrink:0;margin-top:1px;}
+.outcome-msg p{font-size:12px;color:var(--kad-blue-d);line-height:1.5;}
+.outcome-msg strong{color:var(--kad-blue);}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.mf{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r12);padding:13px;}
+.mf label{display:block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:7px;}
+.mf select,.mf input{width:100%;height:38px;border:.5px solid var(--line2);border-radius:9px;padding:0 11px;font-family:var(--ff);font-size:12px;color:var(--ink);background:var(--bg);outline:none;appearance:none;}
+.mf select:focus,.mf input:focus{border-color:var(--kad-blue);}
+.status-sec{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r14);padding:15px;margin-bottom:12px;}
+.ss-hdr{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink);margin-bottom:12px;}
+.ss-hdr svg{width:13px;height:13px;fill:none;stroke:var(--kad-blue);stroke-width:2;}
+.frow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:.5px solid var(--line);}
+.frow:first-of-type{padding-top:0;}
+.frow:last-child{border-bottom:none;padding-bottom:0;}
+.ftyp{width:30px;height:38px;background:var(--navy);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:rgba(255,255,255,.7);letter-spacing:.04em;flex-shrink:0;font-family:var(--mono);}
+.ftyp.err{background:#7A1A12;}
+.fn{font-size:12px;font-weight:500;color:var(--ink);margin-bottom:2px;}
+.fs{font-size:10px;color:var(--ink3);font-family:var(--mono);}
+.fsteps{display:flex;align-items:center;gap:2px;}
+.sn{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex-shrink:0;}
+.sn-done{background:var(--green-bg);color:var(--green-text);}
+.sn-act{background:var(--blue-bg);color:var(--kad-blue);animation:pulse 1.5s infinite;}
+.sn-pnd{background:var(--bg);color:var(--ink4);}
+.sln{width:7px;height:.5px;background:var(--line2);}
+.sln.done{background:var(--green-border);}
+.err-pill{display:flex;align-items:center;gap:3px;padding:4px 9px;background:var(--red-bg);border:.5px solid var(--red-border);border-radius:20px;font-size:9px;font-weight:700;color:var(--red-text);}
+.retry{font-size:11px;font-weight:600;color:var(--kad-blue);cursor:pointer;margin-left:6px;}
+.step-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:.5px solid var(--line);}
+.sl-item{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--ink3);font-weight:500;}
+.sl-dot{width:7px;height:7px;border-radius:50%;}
+.ocr-warn{display:flex;align-items:flex-start;gap:8px;padding:11px 13px;background:var(--amber-bg);border:.5px solid var(--amber-border);border-radius:var(--r10);margin-top:10px;}
+.ocr-warn svg{width:14px;height:14px;fill:none;stroke:var(--amber);stroke-width:2;flex-shrink:0;margin-top:1px;}
+.ocr-warn p{font-size:11px;color:var(--amber-text);line-height:1.55;}
+.ocr-warn strong{color:var(--amber);}
+.sf-bar{background:var(--white);border:.5px solid var(--line2);border-radius:var(--r12);padding:13px 15px;display:flex;align-items:center;gap:11px;}
+.sf-ico{width:30px;height:30px;background:var(--green-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sf-ico svg{width:14px;height:14px;fill:none;stroke:var(--kad-green);stroke-width:2;}
+.sf-t{flex:1;}
+.sf-t strong{font-size:12px;font-weight:600;color:var(--ink);}
+.sf-t p{font-size:10px;color:var(--ink3);margin-top:1px;}
+.btn-sm{padding:9px 15px;background:var(--kad-blue);border:none;border-radius:10px;font-family:var(--ff);font-size:12px;font-weight:600;color:white;cursor:pointer;white-space:nowrap;transition:background .15s;}
+.btn-sm:hover{background:var(--kad-blue-l);}
+</style>
+
+<body>
+<div class="outer">
+  <div class="hd">
+    <div class="hd-row">
+      <div class="hd-mk"><svg viewBox="60 80 1160 790" xmlns="http://www.w3.org/2000/svg"><path d="M699.256 97.2422C701.152 100.947 700.934 208.539 700.105 221.652C685.784 235.087 672 249.143 657.726 262.42C658.428 339.706 656.178 418.7 657.491 495.507L700.52 495.564C701.846 501.344 701.675 547.088 700.622 553.023L657.368 553.027L657.353 845.821C638.309 843.946 617.845 843.606 597.959 841.622C544.621 836.308 491.864 826.245 440.316 811.555C353.178 786.305 249.457 734.439 203.148 651.684C182.524 614.792 178.001 572.98 189.93 532.183C206.885 474.201 253.674 430.038 303.391 398.492C305.191 397.35 306.424 396.967 308.341 397.528L309.331 399.797C309.296 403.889 300.838 410.111 297.484 413.415C290.006 420.713 283.057 428.535 276.692 436.821C221.476 508.84 244.197 587.351 308.908 642.434C315.042 647.656 321.151 652.463 327.563 657.35C327.887 571.372 327.678 485.392 326.938 399.416C338.571 387.072 356.618 370.767 369.186 358.683L445.088 285.752L444.814 416.335L497.975 368.916C512.078 356.369 527.383 342.403 541.931 330.563C541.08 304.277 541.798 274.002 541.762 247.363L699.256 97.2422ZM444.727 636.36C444.711 660.32 444.166 686.915 444.796 710.649C474.893 724.599 508.239 733.718 541.01 738.835L541.212 719.191L473.586 660.479C468.557 656.15 449.086 638.891 444.727 636.36ZM539.418 458.483C516.1 481.927 492.981 505.568 470.064 529.403C482.189 542.37 494.458 555.201 506.87 567.894C517.546 579.111 529.182 591.782 540.193 602.585L540.248 495.813C540.208 490.658 540.197 461.939 539.418 458.483Z" fill="#01764C"/><path d="M699.256 97.2425L701.723 95.4588C704.822 96.0575 799.734 186.718 810.99 197.094L810.928 744.624C823.414 741.648 836.6 737.823 848.943 735.146L849.528 233.61C854.768 238.079 860.056 243.152 865.031 247.942C902.883 284.398 941.972 319.973 979.464 356.771C979.382 391.039 978.512 425.105 978.002 459.353C976.867 534.99 979.063 611.17 977.642 686.752C1016.32 663.212 1047.59 641.153 1072.74 602.771C1125.63 522.089 1085.02 441.689 1012.31 393.397C1013.36 391.457 1014.45 389.325 1015.62 387.477C1075.02 418.389 1139.08 466.772 1158.28 532.636C1201.92 682.322 1027.48 782.71 908.933 816.828C838.483 837.104 771.357 847.69 700.411 848.845L700.445 658.151C700.445 623.466 699.935 587.615 700.622 553.024C701.675 547.091 701.845 501.344 700.52 495.564C701.356 469.799 700.357 438.653 700.37 412.275L700.105 221.653C700.935 208.54 701.152 100.947 699.256 97.2425Z" fill="#024D8E"/></svg></div>
+      <h1>KAD DocIntel — Field Intelligence System</h1>
+    </div>
+    <p>iPad prototype · Inter · TabBar navigation · KAD Engineering PLLC</p>
+  </div>
+
+  <div class="nav" id="nav">
+    <button class="nb on" data-s="s1">Login</button>
+    <button class="nb" data-s="s2">Dashboard</button>
+    <button class="nb" data-s="s3">Ask + Answer</button>
+    <button class="nb" data-s="s4">Document</button>
+    <button class="nb" data-s="s5">No Data</button>
+    <button class="nb" data-s="s6">Upload</button>
+  </div>
+
+  <div class="frame"><div class="shell">
+
+  <!-- ══ S1 LOGIN ══ -->
+  <div class="screen on" id="s1">
+    <div class="sb"><span class="sbt">9:41<b>Mon Jun 22</b></span><div class="sbr"><svg class="si-ic" viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg><svg class="si-ic" viewBox="0 0 18 14"><path d="M9 12.6a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/><path d="M2 5.4a10 10 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.6 7.9a6.3 6.3 0 018.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sb-bat">100%</span><svg class="si-ic" viewBox="0 0 26 14"><rect x="1" y="2.5" width="21" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><rect x="3" y="4.3" width="17" height="5.4" rx="1.2"/><rect x="23.4" y="5" width="1.8" height="4" rx="1"/></svg></div></div>
+    <div class="login-shell">
+      <div class="login-lockup">
+        <div class="login-logo"><svg width="1392" height="1130" viewBox="0 0 1392 1130" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M699.256 97.2422C701.152 100.947 700.934 208.539 700.105 221.652C685.784 235.087 672 249.143 657.726 262.42C658.428 339.706 656.178 418.7 657.491 495.507L700.52 495.564C701.846 501.344 701.675 547.088 700.622 553.023L657.368 553.027L657.353 845.821C638.309 843.946 617.845 843.606 597.959 841.622C544.621 836.308 491.864 826.245 440.316 811.555C353.178 786.305 249.457 734.439 203.148 651.684C182.524 614.792 178.001 572.98 189.93 532.183C206.885 474.201 253.674 430.038 303.391 398.492C305.191 397.35 306.424 396.967 308.341 397.528L309.331 399.797C309.296 403.889 300.838 410.111 297.484 413.415C290.006 420.713 283.057 428.535 276.692 436.821C221.476 508.84 244.197 587.351 308.908 642.434C315.042 647.656 321.151 652.463 327.563 657.35C327.887 571.372 327.678 485.392 326.938 399.416C338.571 387.072 356.618 370.767 369.186 358.683L445.088 285.752L444.814 416.335L497.975 368.916C512.078 356.369 527.383 342.403 541.931 330.563C541.08 304.277 541.798 274.002 541.762 247.363L699.256 97.2422ZM444.727 636.36C444.711 660.32 444.166 686.915 444.796 710.649C474.893 724.599 508.239 733.718 541.01 738.835L541.212 719.191L473.586 660.479C468.557 656.15 449.086 638.891 444.727 636.36ZM539.418 458.483C516.1 481.927 492.981 505.568 470.064 529.403C482.189 542.37 494.458 555.201 506.87 567.894C517.546 579.111 529.182 591.782 540.193 602.585L540.248 495.813C540.208 490.658 540.197 461.939 539.418 458.483Z" fill="#01764C"/>
+<path d="M699.256 97.2425L701.723 95.4588C704.822 96.0575 799.734 186.718 810.99 197.094L810.928 744.624C823.414 741.648 836.6 737.823 848.943 735.146L849.528 233.61C854.768 238.079 860.056 243.152 865.031 247.942C902.883 284.398 941.972 319.973 979.464 356.771C979.382 391.039 978.512 425.105 978.002 459.353C976.867 534.99 979.063 611.17 977.642 686.752C1016.32 663.212 1047.59 641.153 1072.74 602.771C1125.63 522.089 1085.02 441.689 1012.31 393.397C1013.36 391.457 1014.45 389.325 1015.62 387.477C1075.02 418.389 1139.08 466.772 1158.28 532.636C1201.92 682.322 1027.48 782.71 908.933 816.828C838.483 837.104 771.357 847.69 700.411 848.845L700.445 658.151C700.445 623.466 699.935 587.615 700.622 553.024C701.675 547.091 701.845 501.344 700.52 495.564C701.356 469.799 700.357 438.653 700.37 412.275L700.105 221.653C700.935 208.54 701.152 100.947 699.256 97.2425Z" fill="#024D8E"/>
+<path d="M216.928 967.057C232.389 967.098 253.864 964.747 265.674 976.197C280.582 990.65 280.057 1018.67 266.168 1033.66C251.867 1046.08 235.165 1043.49 216.938 1043.23L216.928 967.057ZM265.142 1005.64C265.475 977.522 251.16 975.537 228.061 975.911L228.242 1034.78C240.997 1034.95 248.087 1036.19 258.265 1027.76C264.196 1020.11 265.03 1015.07 265.142 1005.64Z" fill="#01764C"/>
+<path d="M790.401 968.62C810.432 968.559 855.427 962.6 845.898 999.102C844.24 1005.44 836.913 1009.17 831.319 1011.75C836.981 1021.87 844.777 1033.88 850.881 1044.15C847.489 1044.16 840.345 1044.72 838.048 1043.34L820.886 1013.81L801.609 1013.92C801.249 1023.63 801.48 1034.42 801.48 1044.21L790.422 1044.23L790.401 968.62ZM821.742 977.345C815.129 976.686 808.189 977.236 801.521 977.236C801.454 986.647 801.453 996.065 801.515 1005.48C812.634 1005.66 822.11 1007.13 831.673 1001.46C840.672 991.03 835.2 978.691 821.742 977.345Z" fill="#024D8E"/>
+<path d="M381.876 968.45L393.186 968.525C406.598 987.17 420.812 1008.85 435.023 1026.68L434.995 968.491L446.489 968.518C446.631 993.714 446.604 1018.92 446.409 1044.11L434.237 1044.32C420.67 1024.79 406.824 1005.46 392.702 986.334L392.425 1044.11L381.77 1044.2C382.118 1019.2 381.806 993.523 381.876 968.45Z" fill="#024D8E"/>
+<path d="M1097.78 972.887C1108.82 972.751 1119.35 972.351 1130.6 973.445C1153.51 975.68 1159.05 1005.63 1137.95 1015.15C1132.44 1017.63 1127.21 1017.37 1121.14 1017.35L1107.69 1017.48L1107.61 1047.01L1097.74 1047.07L1097.78 972.887ZM1138.39 987.156C1133.62 979.533 1121.74 980.633 1113.78 980.858C1111.34 980.932 1109.87 980.586 1107.97 981.707C1107.18 988.414 1107.78 1002 1107.7 1009.35C1116.23 1009.51 1125.05 1010.23 1133.24 1007.98C1140.69 1003.27 1143.3 995.011 1138.39 987.156Z" fill="#024D8E"/>
+<path d="M628.736 968.579L640.12 968.647L640.068 1044.21L629.934 1044.19L628.64 1043.98C625.622 1040.86 617.311 1028.57 614.294 1024.3C605.311 1011.53 596.263 998.81 587.148 986.137L587.175 1044.07L576.162 1044.25L576.238 968.661L587.124 968.654C588.669 969.952 595.643 980.083 597.033 982.081C603.953 992.13 610.977 1002.11 618.102 1012.03C620.858 1015.84 625.703 1022.95 628.79 1026.17L628.736 968.579Z" fill="#024D8E"/>
+<path d="M893.442 968.749L904.752 968.81L945.982 1026.87C946.295 1007.72 946.098 988.006 946.139 968.817L956.946 968.803C956.952 977.644 957.578 1042.35 956.13 1044.38L945.568 1044.37C931.987 1024.78 918.21 1005.33 904.236 986.022C904.997 1003.24 904.113 1026.47 904.066 1044.13L893.538 1044.1C893.245 1019.13 893.585 993.802 893.442 968.749Z" fill="#024D8E"/>
+<path d="M175.234 966.941C178.02 974.824 182.717 985.377 185.949 993.238L206.58 1043.39L195.103 1043.4C192.657 1036.75 190.149 1030.13 187.579 1023.54L174.653 1023.45L152.812 1023.54C150.795 1029.44 147.317 1037.3 144.886 1043.23L133.506 1043.28C144.095 1018.09 154.718 991.934 165.715 966.996L175.234 966.941ZM170.063 980.361C165.634 991.947 161.068 1003.48 156.368 1014.97C161.253 1014.99 166.216 1015.06 171.094 1015.02L183.895 1014.75C181.357 1008.15 173.089 985.525 170.063 980.361Z" fill="#01764C"/>
+<path d="M1000.68 968.409C1019.89 966.479 1033.31 971.236 1038.18 991.267L1027.27 991.254C1022.43 976.522 1009.5 972.942 995.749 979.512C985.384 985.648 985.513 996.955 984.956 1006.56C983.44 1032.39 1004.56 1046.03 1027.01 1031.91C1026.93 1027.77 1028.2 1017.87 1025.91 1015.17L1023.1 1014.98L1007.98 1015.1L1008.04 1006.54L1037.94 1006.53C1038 1016.18 1038 1025.83 1037.95 1035.49C1033.4 1039.61 1027.91 1042.54 1021.96 1044.02C1011.78 1046.65 999.039 1046.32 989.788 1040.82C982.264 1036.33 976.915 1028.95 974.984 1020.4C972.497 1009.86 973.013 991.057 979.369 981.755C985.234 973.166 991.052 970.475 1000.68 968.409Z" fill="#024D8E"/>
+<path d="M490.367 968.416C509.399 966.459 522.497 971.8 527.257 991.281L516.291 991.267C515.643 989.188 514.829 987.17 513.858 985.22C511.985 981.585 508.726 978.86 504.818 977.657C492.515 973.886 478.915 978.812 475.705 992.266C472.081 1007.46 473.038 1031.98 491.893 1036.53C500.564 1038.62 508.635 1036.43 516.049 1031.83C515.866 1025.99 517.411 1020.14 514.937 1015.78C512.48 1014.34 511.44 1014.9 508.236 1014.98L496.922 1015.01L496.961 1006.45C506.672 1006.52 517.246 1006.09 526.858 1006.65C527.221 1015.88 527.128 1025.87 527.211 1035.16C522.489 1039.44 516.768 1042.47 510.572 1043.98C490.982 1048.73 467.857 1041.73 464.16 1019.22C460.384 996.214 464.075 973.342 490.367 968.416Z" fill="#024D8E"/>
+<path d="M115.966 966.935L130.229 966.887L98.1442 999.965C104 1008.02 110.871 1016.47 117.036 1024.37C122.204 1030.71 127.413 1037.03 132.661 1043.32C128.107 1043.19 123.356 1043.26 118.784 1043.26L90.5493 1007.15C87.3453 1010.47 83.7919 1013.85 80.4852 1017.1L80.4118 1043.24L69.7074 1043.24C70.0336 1018 69.8114 992.226 69.8168 966.942L80.4417 966.935L80.5375 1004.16C91.3452 991.879 104.503 978.928 115.966 966.935Z" fill="#01764C"/>
+<path d="M658.68 968.566L710.634 968.6L710.654 977.222L669.592 977.243L669.612 1001C681.475 1001.35 693.954 1001.07 705.862 1000.98L705.706 1009.58L670.839 1009.63L669.825 1010.45C669.148 1016.64 669.525 1029.22 669.548 1035.9C682.427 1036.3 696.591 1035.32 709.383 1036.25C710.165 1036.3 710.002 1036.48 710.6 1037.36C710.715 1039.38 710.96 1041.32 710.518 1043.28C707.086 1044.72 665.935 1044.17 658.61 1044.27C658.506 1019.04 658.529 993.802 658.68 968.566Z" fill="#024D8E"/>
+<path d="M725.267 968.613C742.192 968.321 760.135 968.64 777.127 968.606L776.951 977.202L735.972 977.216C735.83 985.037 736 993.245 736.04 1001.09L771.989 1000.97L771.908 1009.6L735.952 1009.66L736 1035.95C749.077 1036.28 763.989 1035.89 777.236 1035.92L777.189 1044.08C759.816 1044 742.45 1044.06 725.084 1044.26C725.193 1020.14 724.268 992.307 725.267 968.613Z" fill="#024D8E"/>
+<path d="M316.753 968.518L368.595 968.572L368.582 977.27L327.522 977.182L327.539 1001.07L363.719 1000.96L363.663 1009.61C353.222 1009.64 337.664 1009.2 327.555 1009.85L327.497 1035.96C341.035 1036.18 355.328 1035.88 368.921 1035.79L368.745 1043.91C351.364 1044.32 334.072 1043.79 316.68 1044.28L316.753 968.518Z" fill="#024D8E"/>
+<path d="M1298.15 971.902C1315.66 971.134 1327.84 978.031 1330.82 996.174L1320.05 996.275C1318.74 990.051 1316.53 983.739 1310.15 981.592C1286.7 973.703 1279.74 995.616 1281.05 1014.06C1281.8 1024.66 1283.59 1034.82 1294.84 1039.39C1300.4 1041.65 1307.41 1039.98 1312.54 1037.63C1317.83 1033.14 1318.59 1030.14 1320.12 1023.79L1331.2 1024.01C1328.33 1036.48 1322.39 1044.74 1309.03 1047.53C1270.78 1055.49 1262.66 1009.17 1277.61 983.8C1281.74 976.788 1290.19 973.329 1298.15 971.902Z" fill="#024D8E"/>
+<path d="M1218.75 972.84L1228.93 972.833L1228.97 1039.38C1236.91 1039.33 1257.18 1038.71 1264.14 1039.55C1265.17 1041.53 1264.82 1044.48 1264.78 1046.84C1261.95 1047.31 1251.66 1047.1 1248.34 1047.09C1238.49 1047.05 1228.64 1047.06 1218.79 1047.13L1218.75 972.84Z" fill="#024D8E"/>
+<path d="M1161.54 972.84H1171.52C1171.77 994.801 1171.56 1017.29 1171.56 1039.29C1177.79 1039.31 1202.39 1039 1206.64 1039.8C1207.55 1041.95 1207.23 1044.57 1207.19 1046.99L1161.51 1047.05L1161.54 972.84Z" fill="#024D8E"/>
+<path d="M545.816 968.79L556.977 968.64L556.857 1044.02L545.75 1044.32L545.816 968.79Z" fill="#024D8E"/>
+<path d="M863.128 968.783L874.234 968.858L874.214 1044.23L863.169 1044.21L863.128 968.783Z" fill="#024D8E"/>
+</svg></div>
+        <div class="login-head">Secure Document Intelligence for KAD Project Teams</div>
+        <div class="login-sub">Ask questions across indexed internal reports, standards, scanned PDFs and project records.</div>
+      </div>
+      <div class="login-card">
+        <div class="lf">
+          <div class="field">
+            <label>Password</label>
+            <div class="field-wrap">
+              <input type="password" value="passw0rd123" placeholder="••••••••••">
+              <span class="eye" onclick="togglePw(this)"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Corporate Email</label>
+            <div class="field-wrap">
+              <input type="email" placeholder="e.g. youremail@example.com">
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="go('s2')">Sign In</button>
+        <div class="lor"><div class="lor-l"></div><span>or</span><div class="lor-l"></div></div>
+        <button class="btn-secondary" onclick="go('s2')">Sign In with Active Directory</button>
+        <div class="login-foot"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>Authorized personnel only</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ S2 DASHBOARD ══ -->
+  <div class="screen app" id="s2">
+    <div class="sb"><span class="sbt">9:41<b>Mon Jun 22</b></span><div class="sbr"><svg class="si-ic" viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg><svg class="si-ic" viewBox="0 0 18 14"><path d="M9 12.6a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/><path d="M2 5.4a10 10 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.6 7.9a6.3 6.3 0 018.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sb-bat">100%</span><svg class="si-ic" viewBox="0 0 26 14"><rect x="1" y="2.5" width="21" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><rect x="3" y="4.3" width="17" height="5.4" rx="1.2"/><rect x="23.4" y="5" width="1.8" height="4" rx="1"/></svg></div></div>
+    <div class="appbar">
+      <div class="appbar-logo"><svg viewBox="60 80 1160 790" xmlns="http://www.w3.org/2000/svg"><path d="M699.256 97.2422C701.152 100.947 700.934 208.539 700.105 221.652C685.784 235.087 672 249.143 657.726 262.42C658.428 339.706 656.178 418.7 657.491 495.507L700.52 495.564C701.846 501.344 701.675 547.088 700.622 553.023L657.368 553.027L657.353 845.821C638.309 843.946 617.845 843.606 597.959 841.622C544.621 836.308 491.864 826.245 440.316 811.555C353.178 786.305 249.457 734.439 203.148 651.684C182.524 614.792 178.001 572.98 189.93 532.183C206.885 474.201 253.674 430.038 303.391 398.492C305.191 397.35 306.424 396.967 308.341 397.528L309.331 399.797C309.296 403.889 300.838 410.111 297.484 413.415C290.006 420.713 283.057 428.535 276.692 436.821C221.476 508.84 244.197 587.351 308.908 642.434C315.042 647.656 321.151 652.463 327.563 657.35C327.887 571.372 327.678 485.392 326.938 399.416C338.571 387.072 356.618 370.767 369.186 358.683L445.088 285.752L444.814 416.335L497.975 368.916C512.078 356.369 527.383 342.403 541.931 330.563C541.08 304.277 541.798 274.002 541.762 247.363L699.256 97.2422ZM444.727 636.36C444.711 660.32 444.166 686.915 444.796 710.649C474.893 724.599 508.239 733.718 541.01 738.835L541.212 719.191L473.586 660.479C468.557 656.15 449.086 638.891 444.727 636.36ZM539.418 458.483C516.1 481.927 492.981 505.568 470.064 529.403C482.189 542.37 494.458 555.201 506.87 567.894C517.546 579.111 529.182 591.782 540.193 602.585L540.248 495.813C540.208 490.658 540.197 461.939 539.418 458.483Z" fill="#01764C"/><path d="M699.256 97.2425L701.723 95.4588C704.822 96.0575 799.734 186.718 810.99 197.094L810.928 744.624C823.414 741.648 836.6 737.823 848.943 735.146L849.528 233.61C854.768 238.079 860.056 243.152 865.031 247.942C902.883 284.398 941.972 319.973 979.464 356.771C979.382 391.039 978.512 425.105 978.002 459.353C976.867 534.99 979.063 611.17 977.642 686.752C1016.32 663.212 1047.59 641.153 1072.74 602.771C1125.63 522.089 1085.02 441.689 1012.31 393.397C1013.36 391.457 1014.45 389.325 1015.62 387.477C1075.02 418.389 1139.08 466.772 1158.28 532.636C1201.92 682.322 1027.48 782.71 908.933 816.828C838.483 837.104 771.357 847.69 700.411 848.845L700.445 658.151C700.445 623.466 699.935 587.615 700.622 553.024C701.675 547.091 701.845 501.344 700.52 495.564C701.356 469.799 700.357 438.653 700.37 412.275L700.105 221.653C700.935 208.54 701.152 100.947 699.256 97.2425Z" fill="#024D8E"/></svg></div>
+      <div class="appbar-brand"><div class="ab-name">DocIntel</div><div class="ab-sub">KAD Engineering</div></div>
+      <div class="appbar-spacer"></div>
+      <div class="proj-chip"><span class="pc-dot"></span><span class="pc-t">Bridge Inspection</span><svg class="pc-ch" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="appbar-ava">MK</div>
+    </div>
+    <div class="dash-scroll">
+      <div class="hero-card">
+        <div class="hc-top"><div class="hc-badge"><div class="hc-dot"></div><div class="hc-proj">Active project</div></div></div>
+        <div class="hc-title">Bridge Inspection Knowledge Base <small>Q2 2024</small></div>
+        <div class="ready-row"><div class="ready-pct">86<span>%</span></div><div class="ready-track"><div class="ready-fill"></div></div><div class="ready-lbl">Ready to answer</div></div>
+        <div class="hc-risks">
+          <div class="risk-tag err"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Contract docs missing</div>
+          <div class="risk-tag warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>14 scanned notes pending OCR</div>
+          <div class="risk-tag warn">3 OCR issues</div>
+        </div>
+        <div class="hc-actions">
+          <button class="btn-hero-primary" onclick="go('s3')">Ask about Bridge Inspection</button>
+          <button class="btn-hero-secondary" onclick="go('s6')">Resolve document issues</button>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="sc-num ok">47</div><div class="sc-lbl">Documents indexed</div><div class="sc-sub">Across 3 active projects</div></div>
+        <div class="stat-card"><div class="sc-num warn">3</div><div class="sc-lbl">Processing issues</div><div class="sc-sub">OCR failed · Needs review</div></div>
+        <div class="stat-card"><div class="sc-num">124</div><div class="sc-lbl">Questions answered</div><div class="sc-sub">Last 30 days</div></div>
+      </div>
+      <div class="health-row">
+        <div class="hc2">
+          <div class="hc2-title">Data health — Bridge Inspection</div>
+          <div class="hi"><div class="hi-lbl">Daily reports</div><div class="hi-bar"><div class="hi-bar-f" style="width:86%;background:var(--kad-green);"></div></div><div class="hi-val ok">86%</div></div>
+          <div class="hi"><div class="hi-lbl">Scanned notes OCR</div><div class="hi-bar"><div class="hi-bar-f" style="width:22%;background:var(--amber);"></div></div><div class="hi-val warn">14 pend.</div></div>
+          <div class="hi"><div class="hi-lbl">Contract documents</div><div class="hi-bar"><div class="hi-bar-f" style="width:0%;"></div></div><div class="hi-val err">Missing</div></div>
+          <div class="hi"><div class="hi-lbl">Standards / specs</div><div class="hi-bar"><div class="hi-bar-f" style="width:100%;background:var(--kad-green);"></div></div><div class="hi-val ok">100%</div></div>
+        </div>
+        <div class="hc2">
+          <div class="hc2-title">Project index status</div>
+          <div class="hi"><div class="pc-dot" style="background:var(--kad-blue);margin-right:4px;"></div><div class="hi-lbl">Bridge Inspection</div><div class="hi-val" style="color:var(--ink3);">18 docs</div></div>
+          <div class="hi"><div class="pc-dot" style="background:var(--kad-green);margin-right:4px;"></div><div class="hi-lbl">Roadway Reconstruction</div><div class="hi-val" style="color:var(--ink3);">14 docs</div></div>
+          <div class="hi"><div class="pc-dot" style="background:#5C7799;margin-right:4px;"></div><div class="hi-lbl">Utility Relocation</div><div class="hi-val" style="color:var(--ink3);">15 docs</div></div>
+          <div class="hi" style="cursor:pointer;" onclick="go('s3')"><div class="hi-lbl" style="color:var(--kad-blue);font-weight:600;">Ask a question →</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent questions</div>
+        <div class="rq" onclick="go('s3')"><div class="rq-q">Were there recurring issues with concrete delivery in April?</div><div class="rq-proj">Bridge Inspection</div><div class="rq-date" style="margin-left:8px;">May 29</div><div class="pill pill-g" style="margin-left:8px;">Strong</div></div>
+        <div class="rq"><div class="rq-q">Summarize field reports for Bridge Inspection May 1–15</div><div class="rq-proj">Bridge Inspection</div><div class="rq-date" style="margin-left:8px;">May 28</div><div class="pill pill-g" style="margin-left:8px;">Strong</div></div>
+        <div class="rq" onclick="go('s5')"><div class="rq-q">What documents are missing to confirm supplier penalties?</div><div class="rq-proj">Bridge Inspection</div><div class="rq-date" style="margin-left:8px;">May 27</div><div class="pill pill-a" style="margin-left:8px;">Insufficient</div></div>
+        <div class="rq"><div class="rq-q">Rebar delivery deviations — March schedule</div><div class="rq-proj">Bridge Inspection</div><div class="rq-date" style="margin-left:8px;">May 26</div><div class="pill pill-a" style="margin-left:8px;">Partial</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ S3 ASK ══ -->
+  <div class="screen app" id="s3">
+    <div class="sb"><span class="sbt">9:43<b>Mon Jun 22</b></span><div class="sbr"><svg class="si-ic" viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg><svg class="si-ic" viewBox="0 0 18 14"><path d="M9 12.6a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/><path d="M2 5.4a10 10 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.6 7.9a6.3 6.3 0 018.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sb-bat">100%</span><svg class="si-ic" viewBox="0 0 26 14"><rect x="1" y="2.5" width="21" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><rect x="3" y="4.3" width="17" height="5.4" rx="1.2"/><rect x="23.4" y="5" width="1.8" height="4" rx="1"/></svg></div></div>
+    <div class="appbar">
+      <div class="appbar-logo"><svg viewBox="60 80 1160 790" xmlns="http://www.w3.org/2000/svg"><path d="M699.256 97.2422C701.152 100.947 700.934 208.539 700.105 221.652C685.784 235.087 672 249.143 657.726 262.42C658.428 339.706 656.178 418.7 657.491 495.507L700.52 495.564C701.846 501.344 701.675 547.088 700.622 553.023L657.368 553.027L657.353 845.821C638.309 843.946 617.845 843.606 597.959 841.622C544.621 836.308 491.864 826.245 440.316 811.555C353.178 786.305 249.457 734.439 203.148 651.684C182.524 614.792 178.001 572.98 189.93 532.183C206.885 474.201 253.674 430.038 303.391 398.492C305.191 397.35 306.424 396.967 308.341 397.528L309.331 399.797C309.296 403.889 300.838 410.111 297.484 413.415C290.006 420.713 283.057 428.535 276.692 436.821C221.476 508.84 244.197 587.351 308.908 642.434C315.042 647.656 321.151 652.463 327.563 657.35C327.887 571.372 327.678 485.392 326.938 399.416C338.571 387.072 356.618 370.767 369.186 358.683L445.088 285.752L444.814 416.335L497.975 368.916C512.078 356.369 527.383 342.403 541.931 330.563C541.08 304.277 541.798 274.002 541.762 247.363L699.256 97.2422ZM444.727 636.36C444.711 660.32 444.166 686.915 444.796 710.649C474.893 724.599 508.239 733.718 541.01 738.835L541.212 719.191L473.586 660.479C468.557 656.15 449.086 638.891 444.727 636.36ZM539.418 458.483C516.1 481.927 492.981 505.568 470.064 529.403C482.189 542.37 494.458 555.201 506.87 567.894C517.546 579.111 529.182 591.782 540.193 602.585L540.248 495.813C540.208 490.658 540.197 461.939 539.418 458.483Z" fill="#01764C"/><path d="M699.256 97.2425L701.723 95.4588C704.822 96.0575 799.734 186.718 810.99 197.094L810.928 744.624C823.414 741.648 836.6 737.823 848.943 735.146L849.528 233.61C854.768 238.079 860.056 243.152 865.031 247.942C902.883 284.398 941.972 319.973 979.464 356.771C979.382 391.039 978.512 425.105 978.002 459.353C976.867 534.99 979.063 611.17 977.642 686.752C1016.32 663.212 1047.59 641.153 1072.74 602.771C1125.63 522.089 1085.02 441.689 1012.31 393.397C1013.36 391.457 1014.45 389.325 1015.62 387.477C1075.02 418.389 1139.08 466.772 1158.28 532.636C1201.92 682.322 1027.48 782.71 908.933 816.828C838.483 837.104 771.357 847.69 700.411 848.845L700.445 658.151C700.445 623.466 699.935 587.615 700.622 553.024C701.675 547.091 701.845 501.344 700.52 495.564C701.356 469.799 700.357 438.653 700.37 412.275L700.105 221.653C700.935 208.54 701.152 100.947 699.256 97.2425Z" fill="#024D8E"/></svg></div>
+      <div class="appbar-brand"><div class="ab-name">Ask</div><div class="ab-sub">DocIntel</div></div>
+      <div class="appbar-spacer"></div>
+      <div class="proj-chip"><span class="pc-dot"></span><span class="pc-t">Bridge Inspection</span><svg class="pc-ch" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="appbar-ava">MK</div>
+    </div>
+    <div class="workspace">
+      <div class="scope-topbar">
+        <div class="scope-item"><div class="si-lbl">Project</div><div class="si-val">Bridge Inspection</div></div>
+        <div class="scope-sep">/</div>
+        <div class="scope-item"><div class="si-lbl">Sources</div><div class="si-val">All document types</div></div>
+        <div class="scope-sep">/</div>
+        <div class="scope-item"><div class="si-lbl">Date range</div><div class="si-val">Q2 2024</div></div>
+      </div>
+      <div class="ws-body">
+        <div class="ws-main">
+          <div class="ws-scroll" id="ws-scroll">
+            <div id="ws-empty">
+              <div class="ask-box">
+                <textarea class="ask-ta" id="ws-ta" placeholder="Ask about project documents…&#10;&#10;e.g. Were there recurring issues with concrete delivery in April?" rows="3"></textarea>
+                <div class="ask-foot"><div class="ask-meta"><div class="ask-status-dot"></div>18 documents in scope</div><button class="btn-send" onclick="showWsAnswer()">Ask <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
+              </div>
+              <div class="ws-slbl">Suggested for Bridge Inspection</div>
+              <div class="sg-item" onclick="triggerAnswer('Were there recurring issues with concrete delivery in April?')"><div class="sg-bullet"></div><p>Were there recurring issues with concrete delivery in April?</p></div>
+              <div class="sg-item" onclick="triggerAnswer('List all NCRs related to concrete or rebar.')"><div class="sg-bullet"></div><p>List all NCRs related to concrete or rebar.</p></div>
+              <div class="sg-item" onclick="triggerAnswer('Did the concrete slump test comply with specifications?')"><div class="sg-bullet"></div><p>Did the concrete slump test comply with the specification?</p></div>
+              <div class="sg-item" onclick="go('s5')"><div class="sg-bullet"></div><p>What documents are missing to confirm supplier penalties?</p></div>
+            </div>
+            <div id="ws-thread" style="display:none;">
+              <div class="ask-box" style="margin-bottom:14px;">
+                <textarea class="ask-ta" placeholder="Ask a follow-up question…" rows="2" style="min-height:44px;"></textarea>
+                <div class="ask-foot"><div class="ask-meta"><div class="ask-status-dot"></div>18 documents in scope</div><button class="btn-send" onclick="go('s5')">Ask <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button></div>
+              </div>
+              <div id="ws-thread-content"></div>
+            </div>
+          </div>
+        </div>
+        <div class="ev-panel" id="ev-panel">
+          <div class="evp-header"><div class="evp-header-t">Evidence panel</div></div>
+          <div class="evp-empty" id="evp-empty">
+            <div class="evp-empty-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <p>Ask a question to see cited source evidence here.</p>
+          </div>
+          <div id="evp-content" style="display:none;">
+            <div class="evp-scroll">
+              <div class="ev-src-card primary">
+                <div class="esc-type"><span class="esc-type-lbl primary">Primary evidence</span><span class="pill pill-g">Strong</span></div>
+                <div class="esc-body">
+                  <div class="esc-doc">Field Inspection Report — Concrete Works</div>
+                  <div class="esc-meta"><span>Apr 18, 2024</span><span>·</span><span>Page 4</span><span>·</span><span>§4.2</span></div>
+                  <div class="esc-quote-wrap"><div class="esc-bar"></div><div class="esc-quote">"Batch #C-0418 rejected. Slump 182mm — spec 100–150mm. Replacement delayed 2.5 hrs…"</div></div>
+                  <div class="esc-foot"><button class="btn-open-ev" onclick="go('s4')">Open original →</button></div>
+                </div>
+              </div>
+              <div class="ev-src-card supporting">
+                <div class="esc-type"><span class="esc-type-lbl supporting">Supporting evidence</span><span class="pill pill-g">Strong</span></div>
+                <div class="esc-body">
+                  <div class="esc-doc">Monthly Progress Report — April 2024</div>
+                  <div class="esc-meta"><span>May 2, 2024</span><span>·</span><span>Page 7</span></div>
+                  <div class="esc-quote-wrap"><div class="esc-bar"></div><div class="esc-quote">"6 of 14 deliveries delayed 90+ min. Root cause: batching plant capacity…"</div></div>
+                  <div class="esc-foot"><button class="btn-open-ev">Open original →</button></div>
+                </div>
+              </div>
+              <div class="ev-src-card partialev">
+                <div class="esc-type"><span class="esc-type-lbl partialev">Partial evidence</span><span class="pill pill-a">Partial</span></div>
+                <div class="esc-body">
+                  <div class="esc-doc">QC Log — Week 16</div>
+                  <div class="esc-meta"><span>Apr 22, 2024</span><span>·</span><span>Page 2</span></div>
+                  <div class="esc-quote-wrap"><div class="esc-bar" style="background:var(--amber);"></div><div class="esc-quote">"3 slump non-conformances weeks 14–16. NCR QC-NCR-0041 issued…"</div></div>
+                  <div class="esc-foot"><button class="btn-open-ev">Open original →</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="evp-docs-sec">
+              <div class="evp-docs-lbl">Documents searched</div>
+              <div class="doc-row-ev"><div class="doc-icon-ev"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg></div><span>Field Inspection Reports</span></div>
+              <div class="doc-row-ev"><div class="doc-icon-ev"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg></div><span>Monthly Progress Reports</span></div>
+              <div class="doc-row-ev"><div class="doc-icon-ev"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg></div><span>QC Logs — Weeks 14–17</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ S4 DOC VIEWER ══ -->
+  <div class="screen app" id="s4">
+    <div class="sb dark"><span class="sbt">9:44<b>Mon Jun 22</b></span><div class="sbr"><svg class="si-ic" viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg><svg class="si-ic" viewBox="0 0 18 14"><path d="M9 12.6a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/><path d="M2 5.4a10 10 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.6 7.9a6.3 6.3 0 018.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sb-bat">100%</span><svg class="si-ic" viewBox="0 0 26 14"><rect x="1" y="2.5" width="21" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><rect x="3" y="4.3" width="17" height="5.4" rx="1.2"/><rect x="23.4" y="5" width="1.8" height="4" rx="1"/></svg></div></div>
+    <div class="doc-workspace">
+      <div class="doc-topbar">
+        <button class="back-btn" onclick="go('s3')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg> Back to answer</button>
+        <div class="doc-title-group"><div class="doc-title-name">Field Inspection Report — Concrete Works</div><div class="doc-title-meta">Bridge Inspection · Apr 18, 2024 · Page 4 of 12</div></div>
+        <div class="doc-pnav"><button class="dpnb">‹</button><span>4 / 12</span><button class="dpnb">›</button></div>
+      </div>
+      <div class="doc-body">
+        <div class="doc-page-area">
+          <div class="page-paper">
+            <div class="phdr"><div class="phdr-t">Field Inspection Report — Concrete Works</div><div class="phdr-o">KAD Engineering PLLC</div></div>
+            <h3>4.2 Concrete delivery — April 18, 2024</h3>
+            <p>Site attendance confirmed at 08:30. Weather conditions suitable: 16°C, calm wind, no precipitation. Formwork inspection approved by resident engineer at 09:00.</p>
+            <p>First delivery (Batch #C-0418-A) arrived at 10:45 — 45 minutes behind scheduled 10:00. Abnormal workability noted on visual inspection. Slump test conducted immediately.</p>
+            <div class="cited-block">
+              <div class="cited-tag"><div class="cited-dot"></div>Cited fragment</div>
+              <p><strong>Batch #C-0418 rejected on site.</strong> Slump test result: 182mm (specification: 100–150mm). Declared non-conformant per spec §5.3.1. Supplier notified 10:52. Replacement batch requested for 14:00 delivery.</p>
+              <p style="margin-top:7px;">Second delivery (Batch #C-0418-B) arrived at 16:25 — 2 hours 25 minutes late. Slump: 124mm — conformant. Placement proceeded under supervision.</p>
+            </div>
+            <p>Concrete placed in Span 2 soffit formwork. Vibration applied per spec. No visible defects. Curing membrane applied 18:30.</p>
+            <h3>4.3 Non-conformance record</h3>
+            <p>NCR reference: QC-NCR-0038. Issued to concrete supplier for specification non-compliance. Root cause analysis and corrective action plan due within 7 working days.</p>
+          </div>
+        </div>
+        <div class="doc-frags-panel">
+          <div class="dfp-lbl">Cited fragments</div>
+          <div class="df-frag on"><div class="df-pg">Page 4 · §4.2</div><div class="df-txt">Batch rejected — slump 182mm (spec 100–150mm)</div></div>
+          <div class="df-frag"><div class="df-pg">Page 4 · §4.2</div><div class="df-txt">Replacement delayed 2h 25min</div></div>
+          <div class="df-frag"><div class="df-pg">Page 4 · §4.3</div><div class="df-txt">NCR QC-NCR-0038 issued to supplier</div></div>
+          <div class="dfp-divider"></div>
+          <div class="di-lbl">Document</div>
+          <div class="di-row">Type: Inspection report</div>
+          <div class="di-row">Author: J. Kowalski, RE</div>
+          <div class="di-row">Status: <span class="ok">Indexed ✓</span></div>
+          <div class="di-row">Pages: 12</div>
+          <div class="di-row">Cited in: 4 answers</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ S5 INSUFFICIENT ══ -->
+  <div class="screen app" id="s5">
+    <div class="sb"><span class="sbt">9:46<b>Mon Jun 22</b></span><div class="sbr"><svg class="si-ic" viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg><svg class="si-ic" viewBox="0 0 18 14"><path d="M9 12.6a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/><path d="M2 5.4a10 10 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.6 7.9a6.3 6.3 0 018.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sb-bat">100%</span><svg class="si-ic" viewBox="0 0 26 14"><rect x="1" y="2.5" width="21" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><rect x="3" y="4.3" width="17" height="5.4" rx="1.2"/><rect x="23.4" y="5" width="1.8" height="4" rx="1"/></svg></div></div>
+    <div class="appbar">
+      <div class="appbar-logo"><svg viewBox="60 80 1160 790" xmlns="http://www.w3.org/2000/svg"><path d="M699.256 97.2422C701.152 100.947 700.934 208.539 700.105 221.652C685.784 235.087 672 249.143 657.726 262.42C658.428 339.706 656.178 418.7 657.491 495.507L700.52 495.564C701.846 501.344 701.675 547.088 700.622 553.023L657.368 553.027L657.353 845.821C638.309 843.946 617.845 843.606 597.959 841.622C544.621 836.308 491.864 826.245 440.316 811.555C353.178 786.305 249.457 734.439 203.148 651.684C182.524 614.792 178.001 572.98 189.93 532.183C206.885 474.201 253.674 430.038 303.391 398.492C305.191 397.35 306.424 396.967 308.341 397.528L309.331 399.797C309.296 403.889 300.838 410.111 297.484 413.415C290.006 420.713 283.057 428.535 276.692 436.821C221.476 508.84 244.197 587.351 308.908 642.434C315.042 647.656 321.151 652.463 327.563 657.35C327.887 571.372 327.678 485.392 326.938 399.416C338.571 387.072 356.618 370.767 369.186 358.683L445.088 285.752L444.814 416.335L497.975 368.916C512.078 356.369 527.383 342.403 541.931 330.563C541.08 304.277 541.798 274.002 541.762 247.363L699.256 97.2422ZM444.727 636.36C444.711 660.32 444.166 686.915 444.796 710.649C474.893 724.599 508.239 733.718 541.01 738.835L541.212 719.191L473.586 660.479C468.557 656.15 449.086 638.891 444.727 636.36ZM539.418 458.483C516.1 481.927 492.981 505.568 470.064 529.403C482.189 542.37 494.458 555.201 506.87 567.894C517.546 579.111 529.182 591.782 540.193 602.585L540.248 495.813C540.208 490.658 540.197 461.939 539.418 458.483Z" fill="#01764C"/><path d="M699.256 97.2425L701.723 95.4588C704.822 96.0575 799.734 186.718 810.99 197.094L810.928 744.624C823.414 741.648 836.6 737.823 848.943 735.146L849.528 233.61C854.768 238.079 860.056 243.152 865.031 247.942C902.883 284.398 941.972 319.973 979.464 356.771C979.382 391.039 978.512 425.105 978.002 459.353C976.867 534.99 979.063 611.17 977.642 686.752C1016.32 663.212 1047.59 641.153 1072.74 602.771C1125.63 522.089 1085.02 441.689 1012.31 393.397C1013.36 391.457 1014.45 389.325 1015.62 387.477C1075.02 418.389 1139.08 466.772 1158.28 532.636C1201.92 682.322 1027.48 782.71 908.933 816.828C838.483 837.104 771.357 847.69 700.411 848.845L700.445 658.151C700.445 623.466 699.935 587.615 700.622 553.024C701.675 547.091 701.845 501.344 700.52 495.564C701.356 469.799 700.357 438.653 700.37 412.275L700.105 221.653C700.935 208.54 701.152 100.947 699.256 97.2425Z" fill="#024D8E"/></svg></div>
+      <div class="appbar-brand"><div class="ab-name">Ask</div><div class="ab-sub">DocIntel</div></div>
+      <div class="appbar-spacer"></div>
+      <div class="proj-chip"><span class="pc-dot"></span><span class="pc-t">Bridge Inspection</span><svg class="pc-ch" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="appbar-ava">MK</div>
+    </div>
+    <div class="insuf-workspace">
+      <div class="scope-topbar">
+        <div class="scope-item"><div class="si-lbl">Project</div><div class="si-val">Bridge Inspection</div></div>
+        <div class="scope-sep">/</div>
+        <div class="scope-item"><div class="si-lbl">Date range</div><div class="si-val">Q2 2024</div></div>
+        <div style="flex:1;"></div>
+        <button class="back-btn" style="border:.5px solid var(--line2);color:var(--ink2);background:transparent;" onclick="go('s3')"><svg viewBox="0 0 24 24" style="stroke:var(--ink2);"><polyline points="15 18 9 12 15 6"/></svg> New question</button>
+      </div>
+      <div class="insuf-scroll">
+        <div class="insuf-wrap">
+          <div class="q-echo-card"><div class="qe-lbl">Your question</div><div class="qe-text">Were supplier penalties applied for concrete delivery delays in Q2?</div></div>
+          <div class="insuf-card">
+            <div class="insuf-ico-row">
+              <div class="insuf-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+              <div class="insuf-ico-text"><h2>I can't answer this from the available KAD documents.</h2><p>Bridge Inspection · Q2 2024 scope</p></div>
+            </div>
+            <div class="insuf-body"><p>No penalty clauses, supplier correspondence, or commercial records were found in the selected project scope.</p></div>
+            <div class="no-source-badge"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>No source found — no answer generated</div>
+            <div class="insuf-reasons">
+              <div class="ir"><div class="ir-d"></div><p>Field reports confirm that delivery delays occurred on Apr 18, Apr 22, and Apr 24.</p></div>
+              <div class="ir"><div class="ir-d"></div><p>However, no contract enforcement actions or penalty notices are present in indexed documents.</p></div>
+              <div class="ir"><div class="ir-d"></div><p>Contract Annex B — the likely source — has not been uploaded or failed OCR processing.</p></div>
+            </div>
+            <div class="insuf-next">
+              <div class="insuf-next-lbl">Suggested next steps</div>
+              <div class="next-steps">
+                <div class="next-step" onclick="go('s6')"><div class="ns-ico upload"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><div class="ns-text"><div class="ns-title">Upload contract documents</div><div class="ns-sub">Add Annex B or penalty schedule to enable this answer</div></div><div class="ns-arrow">›</div></div>
+                <div class="next-step" onclick="go('s3')"><div class="ns-ico ask"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><div class="ns-text"><div class="ns-title">Ask what delays were logged</div><div class="ns-sub">"What delivery delays were recorded in April?" — has strong evidence</div></div><div class="ns-arrow">›</div></div>
+                <div class="next-step"><div class="ns-ico review"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="ns-text"><div class="ns-title">Review supplier correspondence manually</div><div class="ns-sub">Check contract administration files outside this system</div></div><div class="ns-arrow">›</div></div>
+              </div>
+            </div>
+            <div class="insuf-principle"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg><span><strong>No source, no answer.</strong> DocIntel does not generate responses that aren't grounded in cited KAD project records. This protects the integrity of your documentation.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ S6 UPLOAD ══ -->
+  <div class="screen app" id="s6">
+    <div class="sb"><span class="sbt">9:48<b>Mon Jun 22</b></span><div class="sbr"><svg class="si-ic" viewBox="0 0 20 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></svg><svg class="si-ic" viewBox="0 0 18 14"><path d="M9 12.6a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z"/><path d="M2 5.4a10 10 0 0114 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.6 7.9a6.3 6.3 0 018.8 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sb-bat">100%</span><svg class="si-ic" viewBox="0 0 26 14"><rect x="1" y="2.5" width="21" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><rect x="3" y="4.3" width="17" height="5.4" rx="1.2"/><rect x="23.4" y="5" width="1.8" height="4" rx="1"/></svg></div></div>
+    <div class="appbar">
+      <div class="appbar-logo"><svg viewBox="60 80 1160 790" xmlns="http://www.w3.org/2000/svg"><path d="M699.256 97.2422C701.152 100.947 700.934 208.539 700.105 221.652C685.784 235.087 672 249.143 657.726 262.42C658.428 339.706 656.178 418.7 657.491 495.507L700.52 495.564C701.846 501.344 701.675 547.088 700.622 553.023L657.368 553.027L657.353 845.821C638.309 843.946 617.845 843.606 597.959 841.622C544.621 836.308 491.864 826.245 440.316 811.555C353.178 786.305 249.457 734.439 203.148 651.684C182.524 614.792 178.001 572.98 189.93 532.183C206.885 474.201 253.674 430.038 303.391 398.492C305.191 397.35 306.424 396.967 308.341 397.528L309.331 399.797C309.296 403.889 300.838 410.111 297.484 413.415C290.006 420.713 283.057 428.535 276.692 436.821C221.476 508.84 244.197 587.351 308.908 642.434C315.042 647.656 321.151 652.463 327.563 657.35C327.887 571.372 327.678 485.392 326.938 399.416C338.571 387.072 356.618 370.767 369.186 358.683L445.088 285.752L444.814 416.335L497.975 368.916C512.078 356.369 527.383 342.403 541.931 330.563C541.08 304.277 541.798 274.002 541.762 247.363L699.256 97.2422ZM444.727 636.36C444.711 660.32 444.166 686.915 444.796 710.649C474.893 724.599 508.239 733.718 541.01 738.835L541.212 719.191L473.586 660.479C468.557 656.15 449.086 638.891 444.727 636.36ZM539.418 458.483C516.1 481.927 492.981 505.568 470.064 529.403C482.189 542.37 494.458 555.201 506.87 567.894C517.546 579.111 529.182 591.782 540.193 602.585L540.248 495.813C540.208 490.658 540.197 461.939 539.418 458.483Z" fill="#01764C"/><path d="M699.256 97.2425L701.723 95.4588C704.822 96.0575 799.734 186.718 810.99 197.094L810.928 744.624C823.414 741.648 836.6 737.823 848.943 735.146L849.528 233.61C854.768 238.079 860.056 243.152 865.031 247.942C902.883 284.398 941.972 319.973 979.464 356.771C979.382 391.039 978.512 425.105 978.002 459.353C976.867 534.99 979.063 611.17 977.642 686.752C1016.32 663.212 1047.59 641.153 1072.74 602.771C1125.63 522.089 1085.02 441.689 1012.31 393.397C1013.36 391.457 1014.45 389.325 1015.62 387.477C1075.02 418.389 1139.08 466.772 1158.28 532.636C1201.92 682.322 1027.48 782.71 908.933 816.828C838.483 837.104 771.357 847.69 700.411 848.845L700.445 658.151C700.445 623.466 699.935 587.615 700.622 553.024C701.675 547.091 701.845 501.344 700.52 495.564C701.356 469.799 700.357 438.653 700.37 412.275L700.105 221.653C700.935 208.54 701.152 100.947 699.256 97.2425Z" fill="#024D8E"/></svg></div>
+      <div class="appbar-brand"><div class="ab-name">Upload</div><div class="ab-sub">DocIntel</div></div>
+      <div class="appbar-spacer"></div>
+      <div class="proj-chip"><span class="pc-dot"></span><span class="pc-t">Bridge Inspection</span><svg class="pc-ch" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="appbar-ava">MK</div>
+    </div>
+    <div class="upload-workspace">
+      <div class="upload-topbar"><h2>Upload document</h2></div>
+      <div class="upload-scroll">
+        <div class="dropzone"><div class="dz-ico"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><h3>Drop files here</h3><p>PDF, Word, scanned images, handwritten notes</p><button class="btn-sel">Browse files</button></div>
+        <div class="outcome-msg"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><p>Once indexed, this document will be available for AI answers in <strong>Bridge Inspection → Contract Documents</strong>.</p></div>
+        <div class="meta-grid">
+          <div class="mf"><label>Document type</label><select><option>Field inspection report</option><option>QC log</option><option>Progress report</option><option>Contract document</option><option>Standard / specification</option></select></div>
+          <div class="mf"><label>Project</label><select><option>Bridge Inspection</option><option>Roadway Reconstruction</option><option>Utility Relocation</option></select></div>
+          <div class="mf"><label>Document date</label><input type="text" placeholder="April 18, 2024"></div>
+          <div class="mf"><label>Author / inspector</label><input type="text" placeholder="J. Kowalski, RE"></div>
+        </div>
+        <div class="status-sec">
+          <div class="ss-hdr"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Processing status</div>
+          <div class="frow">
+            <div class="ftyp">PDF</div>
+            <div style="flex:1;"><div class="fn">Field_Inspection_Apr18.pdf</div><div class="fs">2.4 MB · 12 pages · Native PDF</div></div>
+            <div class="fsteps"><div class="sn sn-done">✓</div><div class="sln done"></div><div class="sn sn-done">✓</div><div class="sln done"></div><div class="sn sn-done">✓</div><div class="sln done"></div><div class="sn sn-done">✓</div></div>
+          </div>
+          <div class="frow">
+            <div class="ftyp">PDF</div>
+            <div style="flex:1;"><div class="fn">QC_Log_Week16_Scan.pdf</div><div class="fs">8.1 MB · 28 pages · Scanned</div></div>
+            <div class="fsteps"><div class="sn sn-done">✓</div><div class="sln done"></div><div class="sn sn-act">●</div><div class="sln"></div><div class="sn sn-pnd">–</div><div class="sln"></div><div class="sn sn-pnd">–</div></div>
+          </div>
+          <div class="frow">
+            <div class="ftyp err">DOC</div>
+            <div style="flex:1;"><div class="fn">Contract_Annex_B.docx</div><div class="fs">340 KB · Handwritten scan</div></div>
+            <div style="display:flex;align-items:center;"><div class="err-pill">⚠ OCR failed</div><span class="retry">Retry</span></div>
+          </div>
+          <div class="step-legend">
+            <div class="sl-item"><div class="sl-dot" style="background:var(--kad-green);"></div>Uploaded</div>
+            <div class="sl-item"><div class="sl-dot" style="background:var(--kad-blue);"></div>OCR processing</div>
+            <div class="sl-item"><div class="sl-dot" style="background:var(--ink4);"></div>Metadata extraction</div>
+            <div class="sl-item"><div class="sl-dot" style="background:var(--kad-green);"></div>Indexed</div>
+            <div class="sl-item"><div class="sl-dot" style="background:var(--red);"></div>OCR failed / Needs review</div>
+          </div>
+          <div class="ocr-warn"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><p>This document can still be searched, but low-confidence handwritten sections will be marked as <strong>"Needs review"</strong> in AI answers.</p></div>
+        </div>
+        <div class="sf-bar">
+          <div class="sf-ico"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+          <div class="sf-t"><strong>47 documents indexed · 3 processing</strong><p>Bridge Inspection · Updated 2 min ago</p></div>
+          <button class="btn-sm" onclick="go('s3')">Ask a question →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BOTTOM TAB BAR ══ -->
+  <div class="tabbar" id="tabbar">
+    <button class="tab" data-screen="s2" onclick="go('s2')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></button>
+    <button class="tab" data-screen="s3" onclick="go('s3')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Ask</span></button>
+    <button class="tab" data-screen="s4" onclick="go('s4')"><svg viewBox="0 0 24 24"><path d="M4 4h6l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg><span>Library</span></button>
+    <button class="tab" data-screen="s6" onclick="go('s6')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Upload</span></button>
+  </div>
+
+  </div></div>
+  <div style="margin-top:12px;font-size:10px;color:rgba(255,255,255,.12);letter-spacing:.07em;text-transform:uppercase;">Tap the bottom tab bar · suggested questions · evidence cards to navigate</div>
+</div>
+
+<script>
+// map each screen to the tab that should appear active
+const tabFor={s2:'s2',s3:'s3',s4:'s4',s5:'s3',s6:'s6'};
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  const nb=document.querySelector(`[data-s="${id}"]`);
+  if(nb)nb.classList.add('on');
+  const tb=document.getElementById('tabbar');
+  if(id==='s1'){
+    tb.style.display='none';
+  }else{
+    tb.style.display='flex';
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+    const at=document.querySelector(`.tab[data-screen="${tabFor[id]}"]`);
+    if(at)at.classList.add('on');
+  }
+}
+document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
+function togglePw(el){
+  const inp=el.parentElement.querySelector('input');
+  inp.type=inp.type==='password'?'text':'password';
+}
+function triggerAnswer(q){document.getElementById('ws-ta').value=q;showWsAnswer(q);}
+function showWsAnswer(customQ){
+  const ta=document.getElementById('ws-ta');
+  const q=customQ||ta.value||'Were there recurring issues with concrete delivery in April?';
+  document.getElementById('ws-empty').style.display='none';
+  document.getElementById('ws-thread').style.display='block';
+  document.getElementById('evp-empty').style.display='none';
+  const ev=document.getElementById('evp-content');
+  ev.style.display='flex';ev.style.flexDirection='column';ev.style.flex='1';ev.style.overflow='hidden';
+  document.getElementById('ws-thread-content').innerHTML=`
+    <div class="u-row"><div class="u-bubble"><p>${q}</p></div></div>
+    <div class="ai-card">
+      <div class="ai-header"><div class="ai-dot"></div><div class="ai-name-tag">DocIntel</div><div class="ai-scope">Bridge Inspection · Q2 2024 · 3 documents</div></div>
+      <div class="ans-sections">
+        <div class="ans-section"><div class="ans-sec-lbl">Direct answer</div><div class="ans-direct">Yes — concrete delivery issues were recorded repeatedly during April.</div></div>
+        <div class="ans-section"><div class="ans-sec-lbl">Key findings</div><ul class="ans-findings"><li>Delivery delays were recorded on Apr 18, Apr 22, and Apr 24.</li><li>Two inspection reports mention slump test non-conformance (182mm vs spec 100–150mm).</li><li>One NCR was issued: QC-NCR-0038, referenced in the Apr 18 field report.</li><li>The supplier was notified at 10:52 on Apr 18 after the rejected batch.</li></ul></div>
+        <div class="ans-section"><div class="ans-sec-lbl">Evidence summary</div><div class="ans-chips"><div class="ans-chip">3 source documents</div><div class="ans-chip">2 inspection reports</div><div class="ans-chip">1 QC log</div><div class="ans-chip">Q2 2024 scope</div></div></div>
+        <div class="ans-section"><div class="ans-sec-lbl">Recommended next step</div><div class="ans-next">Open NCR QC-NCR-0038 or review supplier correspondence before making a contractual conclusion.</div></div>
+      </div>
+      <div class="ev-status strong">
+        <div class="ev-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <span class="ev-label">Strong evidence</span>
+        <div class="ev-track"><div class="ev-fill"></div></div>
+        <span class="ev-count">3 sources</span>
+      </div>
+    </div>`;
+  setTimeout(()=>{const sc=document.getElementById('ws-scroll');sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'});},60);
+}
+</script>
+</body>
+</html>
